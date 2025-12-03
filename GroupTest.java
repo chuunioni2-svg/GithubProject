@@ -1,80 +1,57 @@
-
-//Samanth Jain, David Liao, 12/3/24
 import java.io.*;
-import java.util.*;
-public class GroupTest{
+import java.util.concurrent.*;
 
+public class GroupTest {
 
-public static void main(String[]args){
-long time_o = System.nanoTime();
-String gut_1 = "";
-String gut_2 = "";
-String gut1_a = "";
-String gut2_a = "";
-String line;
-//Capitalizing and replacing all vowels in the read text files
-try(BufferedReader br = new BufferedReader(new FileReader("gut1.txt"))){
-	while((line = br.readLine()) != null){
-		gut_1 += line;
-		line = line.replace("A", "@");
-		line = line.replace("E", "3");
-		line = line.replace("I", "!");
-		line = line.replace("O", "0");
-   		line = line.replace("S", "$");
-		gut1_a += line.toUpperCase();
+    static class FileTask implements Callable<Void> {
+        private final String inputFile;
 
+        public FileTask(String inputFile) {
+            this.inputFile = inputFile;
+        }
 
+        @Override
+        public Void call() throws Exception {
+            StringBuilder original = new StringBuilder();
+            StringBuilder transformed = new StringBuilder();
+            String line;
 
-		}
+            try (BufferedReader br = new BufferedReader(new FileReader(inputFile))) {
+                while ((line = br.readLine()) != null) {
+                    original.append(line);
+                    String mod = line
+                            .replace("A", "@")
+                            .replace("E", "3")
+                            .replace("I", "!")
+                            .replace("O", "0")
+                            .replace("S", "$")
+                            .toUpperCase();
+                    transformed.append(mod);
+                }
+            }
 
+            try (FileWriter fw = new FileWriter(inputFile, true)) {
+                fw.write(transformed.toString());
+            }
 
-	}catch(Exception e){
+            return null;
+        }
+    }
 
+    public static void main(String[] args) throws Exception {
+        long t1 = System.nanoTime();
 
+        ExecutorService exec = Executors.newFixedThreadPool(2);
 
+        Future<Void> f1 = exec.submit(new FileTask("gut1.txt"));
+        Future<Void> f2 = exec.submit(new FileTask("gut2.txt"));
 
-		}
-try(BufferedReader br = new BufferedReader(new FileReader("gut2.txt"))){
-	while((line = br.readLine()) != null){
-		gut_2 += line;
-		    line = line.replace("A", "@");
-		    line = line.replace("E", "3");
-		    line = line.replace("I", "!");
-		    line = line.replace("O", "0");
-   			line = line.replace("S", "$");
-			gut2_a += line.toUpperCase();
+        f1.get();
+        f2.get();
 
+        exec.shutdown();
 
-
-		}
-
-
-	}catch(Exception e){
-
-
-
-
-		}
-
-try (FileWriter fw = new FileWriter("gut1.txt", true)) {
-            fw.write(gut1_a);
-        } catch (Exception e) {}
-
-
-try (FileWriter fw = new FileWriter("gut2.txt", true)) {
-            fw.write(gut2_a);
-        } catch (Exception e) {}
-
-long time_f = System.nanoTime();
-
-System.out.println((time_f- time_o)/Math.pow(10,9));
-
-}
-
-
-
-
-
-
-
+        long t2 = System.nanoTime();
+        System.out.println((t2 - t1) / 1_000_000_000.0);
+    }
 }
